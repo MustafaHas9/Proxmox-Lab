@@ -8,6 +8,7 @@ I am currently using a Cisco Catalyst 2960CX managed switch and my existing Eero
 
 ## Current Architecture
 
+![Network Architecture](Images/Net%20Diagram.png)
 
 - Frontier fiber provides internet connectivity.
 - The Eero gateway handles routing, DHCP, and household Wi-Fi.
