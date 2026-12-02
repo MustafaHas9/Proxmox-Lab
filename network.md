@@ -57,4 +57,62 @@ I use hostnames based on device roles followed by a numerical identifier. This m
 | Router | rtrXX | rtr01 |
 | Hypervisor | pveXX | pve01 |
 | Docker Host | dockerXX | docker01 |
-|
+| Monitoring Server | monitorXX | monitor01 |
+| Storage Server | nasXX | nas01 |
+| Domain Controller | dcXX | dc01 |
+
+Hostnames will be assigned as devices are configured.
+
+## Virtual Networking
+
+I use Proxmox's Linux bridge (`vmbr0`) to connect virtual machines to the physical network. Each bridged VM has its own MAC address and LAN IP address.
+
+Docker will run inside a dedicated Debian VM rather than directly on the Proxmox host. Containers will use private Docker networks, with services accessible through the VM's LAN IP address and published ports.
+
+I plan to use isolated virtual networks for experiments that do not require access to the household network.
+
+## Network Management and Security
+
+My approach to network management and security includes:
+
+- Using SSH for remote administration.
+- Maintaining persistent IP addresses for infrastructure devices.
+- Keeping management interfaces off the public internet.
+- Isolating potentially disruptive networking experiments.
+- Documenting configuration changes and testing through Jira Service Management.
+- Validating network connectivity after configuration changes.
+
+## Future Architecture
+
+<!-- Insert future network architecture diagram here -->
+
+I plan to introduce a dedicated router behind the Eero gateway to separate the homelab from the household network. This will give me greater control over routing, network segmentation, and access between devices.
+
+I also plan to add a second managed switch to practice redundant links and more advanced switching configurations.
+
+### Planned Network Features
+
+- VLAN segmentation
+- Inter-VLAN routing
+- 802.1Q trunking
+- LACP EtherChannel
+- STP and RSTP
+- DHCP scopes
+- Access control lists
+- Dedicated management and testing networks
+
+### Proposed VLAN Allocation
+
+| VLAN | Purpose | Subnet |
+|---|---|---|
+| 10 | Management | 10.10.10.0/24 |
+| 20 | Servers | 10.10.20.0/24 |
+| 30 | Clients | 10.10.30.0/24 |
+| 40 | Testing | 10.10.40.0/24 |
+| 50 | Storage | 10.10.50.0/24 |
+| 60 | DMZ | 10.10.60.0/24 |
+| 999 | Unused Native VLAN | None |
+
+These VLANs and subnets are proposed and have not yet been implemented.
+
+I intend to expand the network incrementally, maintaining reliable self-hosted services while creating a separate environment for networking experiments without disrupting household connectivity.
