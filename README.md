@@ -10,7 +10,7 @@ I manage infrastructure changes and troubleshooting through Jira Service Managem
 
 ## Physical Lab Setup
 
-![Proxmox Lab](Images/Proxmox%20Lab.jpg)
+![Proxmox Lab](Images/Proxmox%20Homelab.jpg)
 
 *Physical homelab setup featuring the Proxmox server and networking equipment.*
 
