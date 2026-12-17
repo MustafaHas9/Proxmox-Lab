@@ -8,6 +8,12 @@ The lab is designed to operate 24/7, providing a dedicated software development 
 
 I manage infrastructure changes and troubleshooting through Jira Service Management and maintain technical documentation and IP address inventory through GitHub.
 
+## Physical Lab Setup
+
+![Proxmox Lab](Images/Proxmox%20Lab.jpg)
+
+*Physical homelab setup featuring the Proxmox server and networking equipment.*
+
 ## Hardware
 
 | Device | Specifications | Purpose |
