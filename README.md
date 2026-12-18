@@ -84,6 +84,17 @@ Planned services include:
 
 Docker Compose will be used to manage application configurations and persistent storage.
 
+## Remote Access
+
+A Linode VPS (jump01) provides remote SSH access to the development VM through an encrypted Tailscale connection.
+
+- Linux cloud server administration and SSH hardening.
+- Fail2ban protection against repeated authentication failures.
+- Tag-based access controls restricting connectivity to authorized services.
+- Remote homelab access without inbound port forwarding.
+
+[Remote Access Documentation](remote-access.md)
+
 ## Storage Architecture
 
 Storage is separated according to workload requirements.
