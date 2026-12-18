@@ -2,94 +2,154 @@
 
 ## Overview
 
-I designed my homelab to operate on my existing home network while allowing for future expansion. My goal is to run reliable self-hosted services while building an environment where I can practice networking and systems administration.
+My homelab operates on my existing home network using a Cisco Catalyst 2960CX managed switch, an Eero gateway, and a Proxmox virtualization host.
 
-I am currently using a Cisco Catalyst 2960CX managed switch and my existing Eero gateway. I plan to introduce a dedicated router and additional switches as the lab grows.
+The goal is to maintain reliable self-hosted services while providing an environment to practice networking, systems administration, infrastructure management, and hybrid cloud connectivity.
 
 ## Current Architecture
 
 ![Network Architecture](Images/Net%20Diagram.png)
 
 - Frontier fiber provides internet connectivity.
-- The Eero gateway handles routing, DHCP, and household Wi-Fi.
+- The Eero gateway handles routing, NAT, DHCP, and household Wi-Fi.
 - Additional Eero access points provide mesh Wi-Fi coverage throughout the house.
-- The Cisco Catalyst 2960CX connects directly to the main Eero gateway via Ethernet.
+- The Cisco Catalyst 2960CX provides wired connectivity for the homelab.
 - A Dell OptiPlex 7010 runs Proxmox VE and hosts virtual machines.
-- The homelab currently shares the household subnet without VLAN segmentation.
+- The homelab currently shares the household subnet without dedicated VLAN segmentation.
+
+### Network Devices
+
+| Hostname | Device | Role |
+|---|---|---|
+| R1 | Eero Gateway | Routing, NAT, DHCP, and Wi-Fi |
+| sw01 | Cisco Catalyst 2960CX | Layer 2 switching |
+| pve01 | Dell OptiPlex 7010 | Proxmox hypervisor |
+| dev01 | Debian VM | Remote development environment |
+| PC01 | Windows workstation | Administration and daily use |
 
 ### Switch Port Allocation
 
-| Port | Connected Device | Status |
+| Interface | Assigned Device | Purpose |
 |---|---|---|
-| 1 | Proxmox host | Connected |
-| 2 | Eero gateway | Connected |
-| 3 | Main workstation | Planned |
-| 4–8 | Available | Unused |
+| Gi0/1 | pve01 | Hypervisor connectivity |
+| Gi0/2 | R1 | Gateway uplink |
+| Gi0/4 | PC01 | Workstation access port |
+| Remaining interfaces | Unassigned | Reserved for expansion |
+
+### Switch Configuration
+
+The Cisco Catalyst 2960CX is configured with the following features:
+
+- Rapid PVST+ for spanning-tree convergence and Layer 2 loop prevention.
+- PortFast on the workstation access port (Gi0/4).
+- Global BPDU Guard on PortFast edge ports to prevent unauthorized switches from introducing Layer 2 loops.
+- Interface descriptions to identify connected devices.
+- Persistent management IP address on the VLAN 1 interface.
+- SSH-only remote CLI access using local authentication.
+- Two-minute inactivity timeout for remote CLI sessions.
+- MOTD banner for administrative access.
+- DNS lookup disabled to prevent unintended hostname lookups from the CLI.
 
 ## IP Address Management (IPAM)
 
-I use the existing household subnet and manage DHCP assignments through the Eero gateway.
+The homelab currently uses the existing household subnet, with DHCP provided by the Eero gateway.
 
 | Parameter | Value |
 |---|---|
 | Network | 192.168.4.0/22 |
 | Subnet Mask | 255.255.252.0 |
 | Default Gateway | 192.168.4.1 |
+| Broadcast Address | 192.168.7.255 |
 | DHCP Server | Eero |
+| Management VLAN | VLAN 1 |
 
 ### Addressing Conventions
 
-- DHCP reservations for infrastructure devices and servers that require consistent IP addresses.
-- Static IP addresses where necessary, with conflict checks before assignment.
+- Static IP addresses for infrastructure devices where appropriate.
+- DHCP reservations for devices that require persistent addressing.
 - Dynamic DHCP for regular client devices.
-- Docker-managed IP addresses for containers using private bridge networks.
+- Docker-managed addressing for future container networks.
 
-Rather than allocating address ranges in advance, I will document IP assignments as devices and services are configured.
+IP assignments are documented in the dedicated IPAM inventory, which serves as the single source of truth for device addressing.
 
-Dedicated subnets and DHCP scopes will be introduced when I implement VLAN segmentation.
+Dedicated subnets and DHCP scopes will be introduced when VLAN segmentation is implemented.
 
 ## Naming Conventions
 
-I use hostnames based on device roles followed by a numerical identifier. This makes devices easier to identify, manage, and troubleshoot as the lab grows.
+Devices are assigned hostnames based on their role and a numerical identifier.
 
 | Device Type | Convention | Example |
 |---|---|---|
 | Switch | swXX | sw01 |
-| Router | rtrXX | rtr01 |
+| Router | R# | R1 |
 | Hypervisor | pveXX | pve01 |
+| Workstation | PCXX | PC01 |
+| Development Server | devXX | dev01 |
 | Docker Host | dockerXX | docker01 |
 | Monitoring Server | monitorXX | monitor01 |
 | Storage Server | nasXX | nas01 |
 | Domain Controller | dcXX | dc01 |
 
-Hostnames will be assigned as devices are configured.
+Hostnames are assigned as devices and services are deployed.
 
 ## Virtual Networking
 
-I use Proxmox's Linux bridge (`vmbr0`) to connect virtual machines to the physical network. Each bridged VM has its own MAC address and LAN IP address.
+Proxmox uses a Linux bridge (vmbr0) to connect virtual machines to the physical network. Each bridged VM has its own virtual network interface, MAC address, and LAN IP address.
 
-Docker will run inside a dedicated Debian VM rather than directly on the Proxmox host. Containers will use private Docker networks, with services accessible through the VM's LAN IP address and published ports.
+Virtual machines currently receive network connectivity through the Cisco switch and Eero gateway without requiring a separate NAT layer on the hypervisor.
 
-I plan to use isolated virtual networks for experiments that do not require access to the household network.
+### Development Environment
+
+dev01 is a Debian virtual machine used for software development and remote access to Claude Code.
+
+- Connected to the physical network through vmbr0.
+- Accessible through SSH.
+- Uses tmux to maintain terminal sessions independently of SSH connections.
+- Supports Claude Code Remote Control without inbound port forwarding.
+
+### Container Networking (Planned)
+
+Docker will run inside a dedicated Debian VM (docker01) rather than directly on the Proxmox host.
+
+Containers will use Docker-managed networks, with selected services accessible through the VM's LAN IP address and published ports.
+
+Isolated virtual networks may also be introduced for experiments that do not require access to the household network.
 
 ## Network Management and Security
 
-My approach to network management and security includes:
+The current network management approach includes:
 
-- Using SSH for remote administration.
-- Maintaining persistent IP addresses for infrastructure devices.
-- Keeping management interfaces off the public internet.
-- Isolating potentially disruptive networking experiments.
-- Documenting configuration changes and testing through Jira Service Management.
-- Validating network connectivity after configuration changes.
+- SSH for remote CLI administration.
+- Persistent IP addressing for infrastructure devices.
+- Rapid PVST+, PortFast, and BPDU Guard on the managed switch.
+- Local authentication and administrative session timeouts.
+- Keeping homelab management interfaces off the public internet.
+- Tracking configuration changes and troubleshooting through Jira Service Management.
+- Validating connectivity following infrastructure changes.
 
-## Future Architecture
+## Remote Access and Hybrid Cloud (Planned)
 
-<!-- Insert future network architecture diagram here -->
+An existing Linode VPS will serve as a jump server for remote access to selected homelab systems.
 
-I plan to introduce a dedicated router behind the Eero gateway to separate the homelab from the household network. This will give me greater control over routing, network segmentation, and access between devices.
+Tailscale will provide encrypted private connectivity between the Linode VPS and authorized homelab virtual machines without requiring inbound port forwarding on the Eero gateway.
 
-I also plan to add a second managed switch to practice redundant links and more advanced switching configurations.
+The initial deployment will focus on dev01, with additional systems added as needed.
+
+Planned configuration:
+
+- Tailscale connectivity between Linode and dev01.
+- SSH access through the Linode jump server.
+- Restricted access between cloud and homelab devices.
+- SSH security hardening on the public-facing VPS.
+- Potential integration with Azure virtual machines for cloud networking and infrastructure testing.
+
+This architecture has not yet been deployed.
+
+## Future Network Architecture
+
+I plan to introduce a dedicated router behind the Eero gateway to separate the homelab from the household network. This will provide greater control over routing, segmentation, DHCP, and access between devices.
+
+A second managed switch may also be introduced to practice redundant links, link aggregation, and spanning-tree behavior.
 
 ### Planned Network Features
 
@@ -97,10 +157,11 @@ I also plan to add a second managed switch to practice redundant links and more 
 - Inter-VLAN routing
 - 802.1Q trunking
 - LACP EtherChannel
-- STP and RSTP
-- DHCP scopes
+- Redundant switching and spanning-tree failover testing
+- Dedicated DHCP scopes
 - Access control lists
 - Dedicated management and testing networks
+- Hybrid cloud connectivity
 
 ### Proposed VLAN Allocation
 
@@ -116,4 +177,4 @@ I also plan to add a second managed switch to practice redundant links and more 
 
 These VLANs and subnets are proposed and have not yet been implemented.
 
-I intend to expand the network incrementally, maintaining reliable self-hosted services while creating a separate environment for networking experiments without disrupting household connectivity.
+The network will be expanded incrementally to support additional services and networking experiments without disrupting household connectivity.
